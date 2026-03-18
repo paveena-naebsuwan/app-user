@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html
+        xmlns="http://www.w3.org/1999/xhtml"
+        xmlns:h="jakarta.faces.html"
+        xmlns:f="jakarta.faces.core">
+<f:view>
+  <h:head>
+    <title>Chat</title>
+    <h:outputStylesheet library="css" name="style.css"/>
+  </h:head>
+  <h:body>
+
+    <h:panelGroup rendered="#{loginBean.loggedInUser == null}">
+      <div class="card">
+        <h2>Du måste logga in först</h2>
+        <h:link value="Gå till login" outcome="login.xhtml"/>
+      </div>
+    </h:panelGroup>
+
+    <h:panelGroup rendered="#{loginBean.loggedInUser != null}">
+      <div class="card">
+
+        <div class="top-bar">
+          <h3>Inloggad som: #{loginBean.loggedInUser.username}</h3>
+          <h:form>
+            <h:commandButton value="Logga ut" action="#{loginBean.logout}" styleClass="btn-logout"/>
+          </h:form>
+        </div>
+
+        <div class="status">Status: <span id="status">DISCONNECTED</span></div>
+
+        <pre id="log" class="chat-box"></pre>
+
+        <div class="chat-input">
+          <input id="msg" type="text" placeholder="Skriv ett meddelande..."/>
+          <button onclick="send()">Skicka</button>
+        </div>
+      </div>
+
+      <script>
+        const username = "#{loginBean.loggedInUser.username}";
+        const log = document.getElementById("log");
+        const status = document.getElementById("status");
+
+        const socket = new WebSocket("ws://localhost:8080/websocket-server/ws/chat");
+
+        socket.onopen = () => {
+          status.textContent = "CONNECTED";
+          log.textContent += "Ansluten till chatten.\n";
+        };
+
+        socket.onmessage = (event) => {
+          log.textContent += event.data + "\n";
+          log.scrollTop = log.scrollHeight;
+        };
+
+        function send() {
+          const input = document.getElementById("msg");
+          const msg = input.value.trim();
+          if (!msg) return;
+          socket.send(username + ": " + msg);
+          input.value = "";
+        }
+
+        socket.onclose = () => {
+          status.textContent = "DISCONNECTED";
+        };
+      </script>
+    </h:panelGroup>
+
+  </h:body>
+</f:view>
+</html>
